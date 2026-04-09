@@ -255,4 +255,68 @@ std::string findHwmonFromDevPath(const std::string& devPath)
     return emptyString;
 }
 
+std::string findDevPathFromBusDevice(const std::string& busDevice)
+{
+    auto commaPos = busDevice.find(',');
+    if (commaPos == std::string::npos)
+    {
+        lg2::error("Bus device must include bus type (format: bustype,device): "
+                   "{BUSDEV}",
+                   "BUSDEV", busDevice);
+        return emptyString;
+    }
+
+    auto busType = busDevice.substr(0, commaPos);
+    auto deviceName = busDevice.substr(commaPos + 1);
+
+    if (busType.empty() || deviceName.empty())
+    {
+        lg2::error("Invalid bus device format: {BUSDEV}", "BUSDEV", busDevice);
+        return emptyString;
+    }
+
+    // Currently only I2C is supported
+    if (busType != "i2c")
+    {
+        lg2::error("Unsupported bus type (only i2c supported): {BUSTYPE}",
+                   "BUSTYPE", busType);
+        return emptyString;
+    }
+
+    // Construct path to I2C device
+    fs::path busPath{"/sys/bus/i2c/devices"};
+    busPath /= deviceName;
+
+    if (!fs::exists(busPath))
+    {
+        lg2::error("I2C device not found: {BUSDEV} at {PATH}", "BUSDEV",
+                   busDevice, "PATH", busPath.string());
+        return emptyString;
+    }
+
+    try
+    {
+        // Follow symlink to get real device path
+        auto realPath = fs::canonical(busPath);
+        auto pathStr = realPath.string();
+
+        // Extract path starting with /devices
+        auto devicesPos = pathStr.find("/devices/");
+        if (devicesPos != std::string::npos)
+        {
+            return pathStr.substr(devicesPos + 1); // Skip /sys prefix
+        }
+
+        lg2::error("Unable to extract device path from: {PATH}", "PATH",
+                   pathStr);
+        return emptyString;
+    }
+    catch (const std::system_error& e)
+    {
+        lg2::error("Error resolving I2C device path: {BUSDEV} - {ERR}",
+                   "BUSDEV", busDevice, "ERR", e);
+        return emptyString;
+    }
+}
+
 } // namespace sysfs

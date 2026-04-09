@@ -42,3 +42,10 @@ option(
     value: 'disabled',
     description: 'Only use the devpath for all devices.',
 )
+
+option(
+    'use-bus-device',
+    type: 'feature',
+    value: 'disabled',
+    description: 'Force use of bus device identifiers (e.g., i2c:3-006b) instead of device paths.',
+)

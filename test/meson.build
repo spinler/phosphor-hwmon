@@ -29,6 +29,7 @@ tests = [
     'hwmon_unittest',
     'hwmonio_default_unittest',
     'sensor_unittest',
+    'sysfs_unittest',
 ]
 
 foreach t : tests
